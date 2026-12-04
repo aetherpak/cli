@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/bubbles v1.0.0
 	github.com/charmbracelet/huh v1.0.0
 	github.com/charmbracelet/lipgloss v1.1.0
-	github.com/charmbracelet/log v1.0.0
+	github.com/charmbracelet/log v1.0.1
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/containers/tar-diff v0.6.2
 	github.com/go-viper/mapstructure/v2 v2.5.0

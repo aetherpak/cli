@@ -8,11 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aetherpak/aetherpak/pkg/config"
 	"github.com/aetherpak/aetherpak/pkg/executil"
 	"github.com/aetherpak/aetherpak/pkg/logger"
 	"github.com/aetherpak/aetherpak/pkg/signing"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // DependencyInfo holds info about a single system executable check.
@@ -220,6 +221,7 @@ func PrintReport(w io.Writer, r Report) {
 		errorIcon = "✖ "
 		warnIcon = "[!] "
 	} else {
+		w = colorprofile.NewWriter(w, os.Environ())
 		titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("99"))
 		borderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("242"))
 		successIcon = lipgloss.NewStyle().Foreground(lipgloss.Color("82")).Render("✔ ")

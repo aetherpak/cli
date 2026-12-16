@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/huh/v2"
 	"github.com/aetherpak/aetherpak/pkg/adder"
 	"github.com/aetherpak/aetherpak/pkg/importer"
-	"github.com/charmbracelet/huh"
 )
 
 // runWizard drives the interactive onboarding form and returns resolved options.

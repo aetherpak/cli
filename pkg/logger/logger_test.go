@@ -47,6 +47,8 @@ func TestInitPlain(t *testing.T) {
 }
 
 func TestInitNonPlain(t *testing.T) {
+	origPlain := IsPlain()
+	defer Init(false, false, origPlain)
 	if ci := os.Getenv("CI"); ci != "" {
 		os.Unsetenv("CI")
 		defer os.Setenv("CI", ci)
@@ -123,6 +125,67 @@ func TestInitFileLoggingExplicitPath(t *testing.T) {
 	}
 	if !strings.Contains(content, "DoneExplicit") {
 		t.Errorf("expected logs to contain success banner, got %q", content)
+	}
+}
+
+func TestInitFileLoggingStripsANSIWhenColorForced(t *testing.T) {
+	origPlain := IsPlain()
+	defer Init(false, false, origPlain)
+
+	t.Setenv("CI", "")
+	t.Setenv("TERM", "xterm-256color")
+	t.Setenv("CLICOLOR_FORCE", "1")
+	t.Setenv("NO_COLOR", "")
+
+	Init(false, false, false)
+
+	tempFile, err := os.CreateTemp(TempDir(), "logger-ansi-test-*.log")
+	if err != nil {
+		t.Fatalf("failed to create temp file: %v", err)
+	}
+	tempPath := tempFile.Name()
+	tempFile.Close()
+	defer os.Remove(tempPath)
+
+	oldStderr := os.Stderr
+	r, devNullW, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("failed to create stderr pipe: %v", err)
+	}
+	os.Stderr = devNullW
+
+	if err := InitFileLogging(tempPath); err != nil {
+		devNullW.Close()
+		r.Close()
+		os.Stderr = oldStderr
+		t.Fatalf("failed to initialize file logging: %v", err)
+	}
+
+	Info("info line for file")
+	Error("error line for file")
+
+	CloseLogFile(false)
+	devNullW.Close()
+	os.Stderr = oldStderr
+
+	var stderrBuf bytes.Buffer
+	_, _ = io.Copy(&stderrBuf, r)
+	r.Close()
+
+	if !strings.Contains(stderrBuf.String(), "\x1b") {
+		t.Errorf("expected stderr output to contain ANSI escapes when color is forced, got %q", stderrBuf.String())
+	}
+
+	data, err := os.ReadFile(tempPath)
+	if err != nil {
+		t.Fatalf("failed to read log file: %v", err)
+	}
+	content := string(data)
+	if !strings.Contains(content, "info line for file") {
+		t.Errorf("expected log file to contain info line, got %q", content)
+	}
+	if strings.Contains(content, "\x1b") {
+		t.Errorf("expected log file to contain no ANSI escapes when color is forced, got %q", content)
 	}
 }
 
@@ -230,6 +293,8 @@ func TestErrorBanner(t *testing.T) {
 	}
 
 	// Test non-plain style (no crash/runs successfully)
+	origPlain := IsPlain()
+	defer Init(false, false, origPlain)
 	Init(false, false, false)
 	ErrorBanner("FailedNonPlain", "Styled error.")
 }
@@ -275,5 +340,8 @@ func TestLogLevels(t *testing.T) {
 		if !strings.Contains(output, msg) {
 			t.Errorf("expected log output to contain %q, got: %q", msg, output)
 		}
+	}
+	if strings.Contains(output, "\x1b") {
+		t.Errorf("expected plain log output to not contain ANSI escape codes, got: %q", output)
 	}
 }

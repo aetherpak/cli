@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aetherpak/aetherpak/pkg/config"
 	"github.com/aetherpak/aetherpak/pkg/configdiff"
 	"github.com/aetherpak/aetherpak/pkg/configedit"
@@ -145,7 +146,7 @@ func Run(opts Options) error {
 
 	if !opts.Confirm {
 		diff := configdiff.Unified(existing, updated, filepath.Base(opts.ConfigPath), opts.Plain)
-		fmt.Fprint(opts.Out, diff) // diff already ends with a newline
+		lipgloss.Fprint(opts.Out, diff) // diff already ends with a newline
 		confirmed, err := confirm(opts.In, opts.Out)
 		if err != nil {
 			return fmt.Errorf("non-interactive environment detected: %w (use --confirm or -y)", err)

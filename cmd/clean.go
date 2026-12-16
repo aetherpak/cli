@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
+	"charm.land/huh/v2"
 	"github.com/aetherpak/aetherpak/pkg/logger"
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 

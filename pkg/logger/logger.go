@@ -6,11 +6,11 @@ import (
 	"os"
 	"sync"
 
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/log"
+	"charm.land/lipgloss/v2"
+	"charm.land/log/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/term"
 	"github.com/mattn/go-isatty"
-	"github.com/muesli/termenv"
 )
 
 // LogLevel defines the severity of a log entry.
@@ -80,7 +80,8 @@ func InitFileLogging(filePath string) error {
 	logFilePath = filePath
 	isTempLogFile = isTemp
 
-	appLogger.SetOutput(io.MultiWriter(os.Stderr, f))
+	plainFile := &colorprofile.Writer{Forward: f, Profile: colorprofile.NoTTY}
+	appLogger.SetOutput(io.MultiWriter(os.Stderr, plainFile))
 	return nil
 }
 
@@ -109,7 +110,7 @@ func CloseLogFile(hasError bool) {
 				fmt.Fprintf(os.Stderr, "\nDetailed logs written to: %s\n", path)
 			} else {
 				style := lipgloss.NewStyle().Foreground(lipgloss.Color("86")).Bold(true)
-				fmt.Fprintf(os.Stderr, "\nDetailed logs written to: %s\n", style.Render(path))
+				lipgloss.Fprintf(os.Stderr, "\nDetailed logs written to: %s\n", style.Render(path))
 			}
 		} else {
 			_ = os.Remove(path)
@@ -137,8 +138,9 @@ func Init(verbose, useJSON, usePlain bool) {
 	}
 
 	if isPlain {
-		appLogger.SetColorProfile(termenv.Ascii)
-		lipgloss.SetColorProfile(termenv.Ascii)
+		appLogger.SetColorProfile(colorprofile.NoTTY)
+	} else {
+		appLogger.SetColorProfile(colorprofile.Detect(os.Stderr, os.Environ()))
 	}
 }
 
@@ -186,7 +188,7 @@ func SuccessBanner(title, message string) {
 	boxStyle = boxStyle.Width(width - 8)
 
 	content := fmt.Sprintf("%s\n%s", titleStyle.Render("✔  "+title), message)
-	fmt.Fprintln(os.Stdout, boxStyle.Render(content))
+	lipgloss.Fprintln(os.Stdout, boxStyle.Render(content))
 }
 
 // ErrorBanner prints a beautiful error box to os.Stderr.
@@ -228,7 +230,7 @@ func ErrorBanner(title, message string) {
 	boxStyle = boxStyle.Width(width - 8)
 
 	content := fmt.Sprintf("%s\n%s", titleStyle.Render("✘  "+title), message)
-	fmt.Fprintln(os.Stderr, boxStyle.Render(content))
+	lipgloss.Fprintln(os.Stderr, boxStyle.Render(content))
 }
 
 // Log emits a log line with a specific level and format arguments.

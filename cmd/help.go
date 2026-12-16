@@ -3,10 +3,12 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aetherpak/aetherpak/pkg/logger"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -31,6 +33,7 @@ func renderPremiumHelp(cmd *cobra.Command, w io.Writer) {
 		descStyle = lipgloss.NewStyle()
 		footerStyle = lipgloss.NewStyle()
 	} else {
+		w = colorprofile.NewWriter(w, os.Environ())
 		sectionTitleStyle = lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color("99")) // Bright Purple/Indigo

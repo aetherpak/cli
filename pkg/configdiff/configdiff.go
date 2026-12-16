@@ -4,8 +4,8 @@ package configdiff
 import (
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aymanbagabas/go-udiff"
-	"github.com/charmbracelet/lipgloss"
 )
 
 var (

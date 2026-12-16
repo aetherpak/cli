@@ -3,9 +3,6 @@ package configdiff
 import (
 	"strings"
 	"testing"
-
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
 )
 
 func TestUnifiedPlainShowsAddedLines(t *testing.T) {
@@ -29,11 +26,6 @@ func TestUnifiedNoChange(t *testing.T) {
 }
 
 func TestUnifiedStyledWithAdditionsAndDeletions(t *testing.T) {
-	// Force Lip Gloss to render styles using TrueColor so ANSI escape codes are emitted.
-	originalProfile := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(originalProfile)
-
 	oldB := []byte("apps:\n  - id: a\n  - id: b\n")
 	newB := []byte("apps:\n  - id: a\n  - id: c\n")
 

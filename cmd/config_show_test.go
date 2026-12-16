@@ -111,8 +111,8 @@ defaults:
 	if !strings.Contains(output, "AETHERPAK RESOLVED CONFIGURATION") {
 		t.Errorf("expected output to contain rich header title, got %q", output)
 	}
-	if !strings.Contains(output, "registry:") {
-		t.Errorf("expected output to contain 'registry:', got %q", output)
+	if !strings.Contains(output, "registry:          ghcr.io") {
+		t.Errorf("expected aligned column padding for 'registry:          ghcr.io', got %q", output)
 	}
 }
 

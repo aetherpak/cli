@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/aetherpak/aetherpak/pkg/logger"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
 	"github.com/spf13/viper"
 	"gopkg.in/yaml.v3"
 )
@@ -34,6 +32,7 @@ branding:
 	// 2. Test get flat key
 	buf := new(bytes.Buffer)
 	configGetCmd.SetOut(buf)
+	defer configGetCmd.SetOut(nil)
 	err = configGetCmd.RunE(configGetCmd, []string{"remote_name"})
 	if err != nil {
 		t.Fatalf("failed to run config get: %v", err)
@@ -79,28 +78,67 @@ branding:
 	}
 	output = strings.TrimSpace(buf.String())
 	// 5. Test get with rich styling (plain = false)
-	ci := os.Getenv("CI")
-	if ci != "" {
-		os.Unsetenv("CI")
-		defer os.Setenv("CI", ci)
-	}
+	origCI := os.Getenv("CI")
+	t.Setenv("CI", "")
 	logger.Init(false, false, false)
-	defer logger.Init(false, false, ci != "")
-	lipgloss.SetColorProfile(termenv.ANSI)
-	defer lipgloss.SetColorProfile(termenv.Ascii)
+	defer logger.Init(false, false, origCI != "")
 
-	buf.Reset()
-	err = configGetCmd.RunE(configGetCmd, []string{"remote_name"})
-	if err != nil {
-		t.Fatalf("failed to run config get in rich mode: %v", err)
-	}
-	output = buf.String()
-	if !strings.Contains(output, "\x1b") {
-		t.Errorf("expected ANSI escape characters in rich output, got %q", output)
-	}
-	if !strings.Contains(output, "env-remote") {
-		t.Errorf("expected output to contain 'env-remote', got %q", output)
-	}
+	t.Run("non-tty strips ANSI", func(t *testing.T) {
+		t.Setenv("TERM", "xterm-256color")
+		t.Setenv("CLICOLOR_FORCE", "")
+		t.Setenv("NO_COLOR", "")
+		t.Setenv("TTY_FORCE", "")
+
+		buf.Reset()
+		if err := configGetCmd.RunE(configGetCmd, []string{"remote_name"}); err != nil {
+			t.Fatalf("failed to run config get in non-tty rich mode: %v", err)
+		}
+		out := buf.String()
+		if strings.Contains(out, "\x1b") {
+			t.Errorf("expected ANSI escape characters to be stripped on non-TTY, got %q", out)
+		}
+		if !strings.Contains(out, "env-remote") {
+			t.Errorf("expected output to contain 'env-remote', got %q", out)
+		}
+	})
+
+	t.Run("forced color emits ANSI", func(t *testing.T) {
+		t.Setenv("TERM", "xterm-256color")
+		t.Setenv("TTY_FORCE", "")
+		t.Setenv("CLICOLOR_FORCE", "1")
+		t.Setenv("NO_COLOR", "")
+
+		buf.Reset()
+		if err := configGetCmd.RunE(configGetCmd, []string{"remote_name"}); err != nil {
+			t.Fatalf("failed to run config get with forced color: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "\x1b[38;5;214m") {
+			t.Errorf("expected ANSI 256-color sequence when CLICOLOR_FORCE=1, got %q", out)
+		}
+		if !strings.Contains(out, "env-remote") {
+			t.Errorf("expected output to contain 'env-remote', got %q", out)
+		}
+	})
+
+	t.Run("NO_COLOR disables color on TTY", func(t *testing.T) {
+		t.Setenv("TERM", "xterm-256color")
+		t.Setenv("TTY_FORCE", "1")
+		t.Setenv("CLICOLOR_FORCE", "1")
+		t.Setenv("NO_COLOR", "1")
+
+		buf.Reset()
+		if err := configGetCmd.RunE(configGetCmd, []string{"remote_name"}); err != nil {
+			t.Fatalf("failed to run config get with NO_COLOR=1: %v", err)
+		}
+		out := buf.String()
+		if strings.Contains(out, "\x1b[3") || strings.Contains(out, "\x1b[9") {
+			t.Errorf("expected NO_COLOR=1 to strip color SGR sequences, got %q", out)
+		}
+		if !strings.Contains(out, "env-remote") {
+			t.Errorf("expected output to contain 'env-remote', got %q", out)
+		}
+	})
 }
 
 func TestConfigSet(t *testing.T) {

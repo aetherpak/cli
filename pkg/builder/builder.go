@@ -13,13 +13,14 @@ import (
 	"sync"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aetherpak/aetherpak/pkg/appstream"
 	"github.com/aetherpak/aetherpak/pkg/config"
 	"github.com/aetherpak/aetherpak/pkg/executil"
 	"github.com/aetherpak/aetherpak/pkg/logger"
 	"github.com/aetherpak/aetherpak/pkg/manifest"
 	"github.com/aetherpak/aetherpak/pkg/repoinfo"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // BuildOptions contains options for executing flatpak-builder.
@@ -370,7 +371,7 @@ func Build(opts BuildOptions) error {
 		if logger.IsPlain() {
 			lintPrefix = "flatpak-builder-lint |"
 		} else {
-			lintPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("13")).Bold(true).Render("flatpak-builder-lint") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
+			lintPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("13")).Bold(true).Render("flatpak-builder-lint") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
 		}
 		logger.Info("Running flatpak-builder-lint for manifest: %s", opts.Manifest)
 		lintArgs := []string{"manifest", opts.Manifest}
@@ -455,8 +456,8 @@ func Build(opts BuildOptions) error {
 		stdoutPrefix = "flatpak-builder |"
 		stderrPrefix = "flatpak-builder |"
 	} else {
-		stdoutPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("99")).Bold(true).Render("flatpak-builder") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
-		stderrPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true).Render("flatpak-builder") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
+		stdoutPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("99")).Bold(true).Render("flatpak-builder") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
+		stderrPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true).Render("flatpak-builder") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
 	}
 
 	stdoutPipe, err := cmd.StdoutPipe()
@@ -564,7 +565,7 @@ func Build(opts BuildOptions) error {
 		if logger.IsPlain() {
 			lintPrefix = "flatpak-builder-lint |"
 		} else {
-			lintPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("13")).Bold(true).Render("flatpak-builder-lint") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
+			lintPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("13")).Bold(true).Render("flatpak-builder-lint") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
 		}
 		logger.Info("Running flatpak-builder-lint for repository: %s", repoPath)
 		lintArgs := []string{"repo", repoPath}
@@ -827,8 +828,8 @@ func runFlatpakCommand(executor executil.Executor, args []string) error {
 		stdoutPrefix = "flatpak |"
 		stderrPrefix = "flatpak |"
 	} else {
-		stdoutPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Bold(true).Render("flatpak") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
-		stderrPrefix = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true).Render("flatpak") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │")
+		stdoutPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Bold(true).Render("flatpak") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
+		stderrPrefix = renderForStdout(lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true).Render("flatpak") + lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Render(" │"))
 	}
 
 	stdoutPipe, err := cmd.StdoutPipe()
@@ -884,6 +885,17 @@ func runFlatpakCommand(executor executil.Executor, args []string) error {
 		return err
 	}
 	return nil
+}
+
+// renderForStdout downsamples or strips ANSI styles based on the current stdout color profile.
+func renderForStdout(s string) string {
+	var buf bytes.Buffer
+	w := colorprofile.Writer{
+		Forward: &buf,
+		Profile: colorprofile.Detect(os.Stdout, os.Environ()),
+	}
+	_, _ = io.WriteString(&w, s)
+	return buf.String()
 }
 
 // resolveFlatpakrepoURL fetches the .flatpakrepo content and extracts the direct Url parameter.

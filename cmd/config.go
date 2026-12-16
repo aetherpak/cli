@@ -10,11 +10,12 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/aetherpak/aetherpak/pkg/config"
 	"github.com/aetherpak/aetherpak/pkg/configdiff"
 	"github.com/aetherpak/aetherpak/pkg/configedit"
 	"github.com/aetherpak/aetherpak/pkg/logger"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -395,7 +396,7 @@ var configGetCmd = &cobra.Command{
 					fmt.Fprintf(cmd.OutOrStdout(), "%v\n", val)
 				} else {
 					valStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
-					fmt.Fprintln(cmd.OutOrStdout(), valStyle.Render(fmt.Sprintf("%v", val)))
+					lipgloss.Fprintln(cmd.OutOrStdout(), valStyle.Render(fmt.Sprintf("%v", val)))
 				}
 			} else {
 				yamlStr := string(yamlData)
@@ -405,7 +406,7 @@ var configGetCmd = &cobra.Command{
 					valStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
 					lines := strings.Split(strings.TrimRight(yamlStr, "\n"), "\n")
 					for _, line := range lines {
-						fmt.Fprintln(cmd.OutOrStdout(), valStyle.Render(line))
+						lipgloss.Fprintln(cmd.OutOrStdout(), valStyle.Render(line))
 					}
 				}
 			}
@@ -430,14 +431,14 @@ var configGetCmd = &cobra.Command{
 		switch v := val.(type) {
 		case bool:
 			if v {
-				fmt.Fprintln(cmd.OutOrStdout(), boolTrueStyle.Render("true"))
+				lipgloss.Fprintln(cmd.OutOrStdout(), boolTrueStyle.Render("true"))
 			} else {
-				fmt.Fprintln(cmd.OutOrStdout(), boolFalseStyle.Render("false"))
+				lipgloss.Fprintln(cmd.OutOrStdout(), boolFalseStyle.Render("false"))
 			}
 		case string:
-			fmt.Fprintln(cmd.OutOrStdout(), valStyle.Render(v))
+			lipgloss.Fprintln(cmd.OutOrStdout(), valStyle.Render(v))
 		default:
-			fmt.Fprintln(cmd.OutOrStdout(), valStyle.Render(fmt.Sprintf("%v", v)))
+			lipgloss.Fprintln(cmd.OutOrStdout(), valStyle.Render(fmt.Sprintf("%v", v)))
 		}
 		return nil
 	},
@@ -498,7 +499,7 @@ var configSetCmd = &cobra.Command{
 
 		if diff := configdiff.Unified(data, out, filepath.Base(configPath), logger.IsPlain()); diff != "" {
 			fmt.Println("Configuration updated successfully:")
-			fmt.Print(diff)
+			lipgloss.Fprint(os.Stdout, diff)
 		} else {
 			fmt.Println("No configuration changes detected.")
 		}
@@ -606,7 +607,7 @@ var configShowCmd = &cobra.Command{
 		}
 
 		// Otherwise, render a premium rich Lipgloss interface
-		w := cmd.OutOrStdout()
+		w := colorprofile.NewWriter(cmd.OutOrStdout(), os.Environ())
 		titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("99"))
 		sectionStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("36"))
 		keyStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("252"))
@@ -642,7 +643,7 @@ var configShowCmd = &cobra.Command{
 			default:
 				valStr = valStyle.Render(fmt.Sprintf("%v", v))
 			}
-			fmt.Fprintf(w, "  %-18s %s\n", dimmedStyle.Render(key+":"), valStr)
+			fmt.Fprintf(w, "  %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-18s", key+":")), valStr)
 		}
 
 		fmt.Fprintln(w, titleStyle.Render("AETHERPAK RESOLVED CONFIGURATION"))
@@ -764,11 +765,11 @@ var configShowCmd = &cobra.Command{
 				appTitle := fmt.Sprintf("• %s [%s] (%s)", app.ID, app.Branch, strings.Join(app.Arches, ", "))
 				fmt.Fprintln(w, "  "+keyStyle.Render(appTitle))
 				if app.Manifest != "" {
-					fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("manifest:"), valStyle.Render(app.Manifest))
+					fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "manifest:")), valStyle.Render(app.Manifest))
 				} else if len(app.Bundles) > 0 {
-					fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("bundles:"), dimmedStyle.Render(fmt.Sprintf("(%d bundle architectures)", len(app.Bundles))))
+					fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "bundles:")), dimmedStyle.Render(fmt.Sprintf("(%d bundle architectures)", len(app.Bundles))))
 				} else if app.Sources != nil {
-					fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("sources:"), dimmedStyle.Render(fmt.Sprintf("(%d binaries, %s)", len(app.Sources.Binaries), app.Runtime)))
+					fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "sources:")), dimmedStyle.Render(fmt.Sprintf("(%d binaries, %s)", len(app.Sources.Binaries), app.Runtime)))
 				}
 
 				var ccacheStr string
@@ -782,15 +783,15 @@ var configShowCmd = &cobra.Command{
 					ccacheStr = dimmedStyle.Render("(inherited)")
 				}
 
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("run_linter:"), func() string {
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "run_linter:")), func() string {
 					if app.RunLinter {
 						return boolTrueStyle.Render("true")
 					}
 					return boolFalseStyle.Render("false")
 				}())
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("ccache:"), ccacheStr)
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("ccache_dir:"), valStyle.Render(app.CCacheDir))
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("state_dir:"), valStyle.Render(app.StateDir))
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "ccache:")), ccacheStr)
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "ccache_dir:")), valStyle.Render(app.CCacheDir))
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "state_dir:")), valStyle.Render(app.StateDir))
 
 				var noInstallDepsStr string
 				if app.NoInstallDeps != nil {
@@ -802,7 +803,7 @@ var configShowCmd = &cobra.Command{
 				} else {
 					noInstallDepsStr = dimmedStyle.Render("(inherited)")
 				}
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("no_install_deps:"), noInstallDepsStr)
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "no_install_deps:")), noInstallDepsStr)
 
 				var noFlathubStr string
 				if app.NoFlathub != nil {
@@ -814,7 +815,7 @@ var configShowCmd = &cobra.Command{
 				} else {
 					noFlathubStr = dimmedStyle.Render("(inherited)")
 				}
-				fmt.Fprintf(w, "    %-16s %s\n", dimmedStyle.Render("no_flathub:"), noFlathubStr)
+				fmt.Fprintf(w, "    %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-16s", "no_flathub:")), noFlathubStr)
 			}
 		} else {
 			fmt.Fprintln(w, "  "+dimmedStyle.Render("(no applications configured)"))
@@ -829,10 +830,10 @@ var configShowCmd = &cobra.Command{
 			warningStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
 			fmt.Fprintln(w, "  "+warningStyle.Render("⚠ The following environment variables or CLI flags are in effect:"))
 			for _, env := range envOverrides {
-				fmt.Fprintf(w, "  • %-12s %s\n", dimmedStyle.Render("Environment:"), valStyle.Render(env))
+				fmt.Fprintf(w, "  • %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-12s", "Environment:")), valStyle.Render(env))
 			}
 			for _, flag := range flagOverrides {
-				fmt.Fprintf(w, "  • %-12s %s\n", dimmedStyle.Render("CLI Flag:"), valStyle.Render(flag))
+				fmt.Fprintf(w, "  • %s %s\n", dimmedStyle.Render(fmt.Sprintf("%-12s", "CLI Flag:")), valStyle.Render(flag))
 			}
 		}
 
